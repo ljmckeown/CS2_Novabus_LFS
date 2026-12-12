@@ -19,3 +19,8 @@ Optional per-bus sign: route number and terminus on the front, route number on t
 
 ## Status
 Scaffold only. No models yet.
+
+## Build (headless)
+- `pip install bpy` (tested with bpy 5.3.1), then `python3 blender/scripts/build_body_rigid.py`.
+- Outputs the first placeholder rigid body (12.2 x 2.6 x 3.3 m) with LOD0/1/2 FBX and the route-display decal planes.
+- Note: the body is block-form placeholder geometry for pipeline testing, not final styling.

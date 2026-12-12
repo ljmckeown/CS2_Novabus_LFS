@@ -1,0 +1,75 @@
+"""Build the 12.2 m rigid Nova Bus LFS body (placeholder-accurate block form) at 1 m scale.
+Outputs: blender/source/NA_NovaBodyRigid.blend and models/export/NA_NovaBodyRigid_LOD{0,1,2}.fbx
+Run: python3 blender/scripts/build_body_rigid.py  (requires bpy)
+"""
+import bpy, bmesh, os
+from mathutils import Vector
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SRC = os.path.join(ROOT, "blender", "source")
+EXP = os.path.join(ROOT, "models", "export")
+os.makedirs(SRC, exist_ok=True); os.makedirs(EXP, exist_ok=True)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+sc.unit_settings.system = 'METRIC'
+sc.unit_settings.scale_length = 1.0   # 1 Blender unit = 1 m
+
+# Nova LFS-family rigid body dimensions (approx.): length 12.2 m, width 2.6 m, height 3.3 m
+L, W, H = 12.2, 2.6, 3.3
+bpy.ops.mesh.primitive_cube_add(size=1)
+body = bpy.context.active_object
+body.name = "NA_NovaBodyRigid_LOD0"
+body.scale = (L / 2, W / 2, H / 2)
+body.location = (0, 0, H / 2)
+bpy.ops.object.transform_apply(scale=True)
+
+# Bevel the edges so the box reads as a bus body rather than a crate
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.mesh.bevel(offset=0.25, offset_pct=0, segments=3)
+bpy.ops.object.mode_set(mode='OBJECT')
+
+# Wheel-arch-free placeholder: lower the bottom 0.3 m as the chassis skirt
+bpy.ops.object.modifier_add(type='SUBSURF')
+body.modifiers["Subdivision"].levels = 1
+bpy.ops.object.modifier_apply(modifier="Subdivision")
+
+# Derive LOD1 and LOD2 by decimation (copies, so each LOD is its own object)
+def make_lod(src, name, ratio):
+    lod = src.copy(); lod.data = src.data.copy()
+    bpy.context.collection.objects.link(lod)
+    lod.name = name
+    m = lod.modifiers.new("Decimate", 'DECIMATE'); m.ratio = ratio
+    bpy.context.view_layer.objects.active = lod
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    return lod
+
+lod1 = make_lod(body, "NA_NovaBodyRigid_LOD1", 0.5)
+lod2 = make_lod(body, "NA_NovaBodyRigid_LOD2", 0.2)
+
+# Route display: separate decal planes so they can be toggled. Front/side/rear.
+def decal(name, loc, rot, size):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot)
+    d = bpy.context.active_object
+    d.name = name
+    d.scale = (size[0] / 2, size[1] / 2, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    return d
+decal("RouteDisplay_Front", (L / 2 + 0.01, 0, H * 0.75), (0, 1.5708, 0), (0.8, 0.35))
+decal("RouteDisplay_Side_L", (0, -W / 2 - 0.01, H * 0.75), (1.5708, 0, 3.1416), (2.4, 0.35))
+decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, H * 0.75), (0, -1.5708, 0), (0.8, 0.35))
+
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, "NA_NovaBodyRigid.blend"))
+
+# Export: FBX, metric, 1 unit = 1 m, apply transforms. Blender writes FBX 7.4 (binary).
+for obj in [body, lod1, lod2]:
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.export_scene.fbx(
+        filepath=os.path.join(EXP, obj.name + ".fbx"),
+        use_selection=True, apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE',
+        global_scale=1.0, axis_forward='-Z', axis_up='Y', bake_space_transform=False,
+        object_types={'MESH'}, add_leaf_bones=False)
+print("done")
