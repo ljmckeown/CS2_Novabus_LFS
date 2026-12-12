@@ -3,13 +3,15 @@ Outputs blender/source/NA_Nova<Variant>.blend (objects NA_Nova<Variant>, _LOD1, 
 models/export/NA_Nova<Variant>.fbx, _LOD1.fbx, _LOD2.fbx (main mesh unsuffixed, as the CS2 importer expects).
 Run: python3 blender/scripts/build_variants.py [Variant ...]   (requires bpy)
 Articulated (18.9 m, two sections + gangway): LFXA, LFSA. All others rigid 12.2 m.
+Roofs: per-variant AC/fans, battery, CNG and hybrid packs, charging rails; diesel types get a raised rear
+engine section with radiator grille, side louvres and exhaust stack; solid rear face with radiator louvres.
 Details: wheel arches, recessed side glazing with pillars, glazed door leaves, windscreen + wipers, destination
 sign recess, headlights, turn signals, tail lamps, ID/clearance and side marker lamps, rub rail and skirt, folded
 front bike rack, rear engine grille, bumpers, mirrors, wheel hubs. LOD1/LOD2 are decimated from the core body only
 (no small details), so decimation does not mangle them.
 Generic shapes only: no logos, route-sign art or liveries.
 """
-import bpy, os, sys, math
+import bpy, bmesh, os, sys, math
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SRC = os.path.join(ROOT, "blender", "source")
@@ -85,6 +87,25 @@ def hub(name, x, y):
                                         location=(x, y, 0.5), rotation=(math.pi / 2, 0, 0))
     o = bpy.context.active_object; o.name = name
     o.data.materials.append(MATS["trim"])
+    return o
+
+def disc(name, loc, r, depth, mat, axis="z", verts=12):
+    """Cylinder along z (roof fans, stacks) or x (rear lamps, vents)."""
+    rot = (0, math.pi / 2, 0) if axis == "x" else (0, 0, 0)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot)
+    o = bpy.context.active_object; o.name = name
+    o.data.materials.append(MATS[mat])
+    return o
+
+def wedge(name, x_low, x_high, z0, h, width, mat="body"):
+    """Ramp: zero height at x_low rising to h at x_high, full width."""
+    w = width / 2
+    v = [(x_low, -w, z0), (x_low, w, z0), (x_high, -w, z0), (x_high, w, z0), (x_high, -w, z0 + h), (x_high, w, z0 + h)]
+    f = [(0, 2, 3, 1), (2, 4, 5, 3), (0, 1, 5, 4), (0, 4, 2), (1, 3, 5)]
+    me = bpy.data.meshes.new(name); me.from_pydata(v, [], f)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    o.data.materials.append(MATS[mat])
     return o
 
 def join(parts, name):
@@ -175,21 +196,72 @@ def build(var):
             shell_cut(ax, (0.6, 0.7), (ax, sg * W / 2, 0.5), cyl=True)  # wheel arch, 0.35 m deep
             parts.append(wheel(f"wheel_{i}{s}", ax, sg * (W / 2 - 0.2)))
             det.append(hub(f"hub_{i}{s}", ax, sg * (W / 2 - 0.03)))
-    # roof features (original shapes, per powertrain/role)
-    rl = (6.0 if not art else 7.5)
-    if feat == "express_pod":
-        parts.append(box("roof_pod", (rl, 1.6, 0.25), (-L / 2 + rl / 2 + 0.8, 0, H + 0.12), 0.05))
-    elif feat == "battery":
-        parts.append(box("roof_batt", (rl, 2.0, 0.45), (-L / 2 + rl / 2 + 0.8, 0, H + 0.22), 0.08))
-    elif feat == "battery_long":
-        parts.append(box("roof_batt", (rl + 2.5, 2.0, 0.5), (-L / 2 + (rl + 2.5) / 2 + 0.6, 0, H + 0.25), 0.08))
-    elif feat == "suburban_ac":
-        parts.append(box("roof_ac", (2.2, 1.8, 0.35), (-L / 2 + 2.0, 0, H + 0.17), 0.06))
+    # roof equipment and rear engine section, laid out from the Christopher D. LFS reference renders
+    # (positions only; original shapes). Diesel-type variants get a raised rear engine section with a
+    # radiator grille and exhaust stack; battery-electric ones keep a flat rear roof with a grille panel.
+    electric = feat in ("battery", "battery_long")
+    tower_h = 0.0 if electric else 0.4
+    def fans(xs, ys, z):
+        for x in xs:
+            for y in ys:
+                det.append(disc("fan", (x, y, z), 0.17, 0.03, "trim"))
+    def strips(c, length, z, ys=(-0.35, 0.35)):  # dark walkway / grip strips
+        for y in ys:
+            det.append(box("roof_strip", (length, 0.12, 0.01), (c, y, z), 0, "trim"))
+    def grille(c, size, z, ribs=4):  # dark grille panel with light ribs across it
+        det.append(box("grille", (size[0], size[1], 0.02), (c, 0, z), 0, "trim"))
+        for k in range(ribs):
+            det.append(box("grille_rib", (0.04, size[1], 0.02), (c - size[0] / 2 + (k + 0.5) * size[0] / ribs, 0, z + 0.01)))
+    def ac(c, length, n_fans, h=0.28, row=False, width=2.0):
+        parts.append(box("roof_ac", (length, width, h), (c, 0, H + h / 2 - 0.02), 0.08))
+        if not n_fans: return
+        if row:  # fans in a line along the bus, grille strip beside them
+            fans([c - (n_fans - 1) * 0.21 + k * 0.42 for k in range(n_fans)], [0.25], H + h - 0.005)
+            det.append(box("ac_grille", (n_fans * 0.42, 0.45, 0.02), (c, -0.45, H + h - 0.01), 0, "trim"))
+        else:    # 2x2 fans at the front end, angled intake grilles behind
+            fans([c + length / 2 - 0.9, c + length / 2 - 0.45], [-0.25, 0.25], H + h - 0.005)
+            for k in range(4):
+                det.append(box("ac_intake", (0.22, 0.45, 0.02), (c - 0.2 - k * 0.3, -0.5, H + h - 0.01), 0, "trim"))
+    xr = -L / 2  # rear face; on artics the rear module carries the engine
+    if electric:
+        grille(xr + 1.0, (1.6, 1.6), H + 0.01)
+    else:
+        parts.append(box("engine_tower", (2.3, W - 0.04, tower_h + 0.05), (xr + 1.15, 0, H + tower_h / 2 - 0.025), 0.08))
+        parts.append(wedge("engine_ramp", xr + 3.0, xr + 2.3, H - 0.02, tower_h + 0.02, W - 0.3))
+        grille(xr + 1.0, (1.5, 1.7), H + tower_h + 0.01)
+        for sg in (-1, 1):  # side louvres on the raised section
+            for k in range(6):
+                det.append(box("tower_louvre", (0.04, 0.02, 0.18), (xr + 1.55 + k * 0.1, sg * (W / 2 - 0.01), H + 0.2), 0, "trim"))
+        det.append(disc("exhaust", (xr + 0.25, W / 2 - 0.25, H + tower_h + 0.15), 0.06, 0.35, "trim", verts=10))
+    if art:  # rear module: plain AC; front module: diesel AC with fans
+        ac(xr + 4.6, 3.0, 0, h=0.25, width=1.9)
+        ac(4.5, 4.2, 4)
     elif feat == "hev":
-        parts.append(box("roof_hev", (2.8, 1.6, 0.4), (-L / 2 + 2.4, 0, H + 0.2), 0.08))
+        parts.append(box("roof_ess", (4.0, 1.9, 0.3), (xr + 5.0, 0, H + 0.13), 0.06))
+        strips(xr + 5.0, 3.2, H + 0.285)
+        ac(2.9, 2.6, 4, h=0.22, row=True, width=1.8)
     elif feat == "cng":
-        for k in range(3):  # roof-mounted CNG cylinders as capsule-like boxes
-            parts.append(box(f"cng_{k}", (2.6, 0.7, 0.55), (-L / 2 + 1.8 + k * 2.9, 0, H + 0.27), 0.2))
+        parts.append(box("roof_cng", (5.0, W - 0.3, 0.45), (xr + 5.5, 0, H + 0.2), 0.15))
+        strips(xr + 5.5, 4.2, H + 0.43)
+        ac(3.2, 3.0, 5, h=0.25, row=True, width=1.9)
+    elif feat == "battery":
+        parts.append(box("roof_batt", (5.0, 2.0, 0.32), (xr + 4.9, 0, H + 0.14), 0.06))
+        strips(xr + 5.2, 2.6, H + 0.305, ys=(-0.2, -0.05, 0.1, 0.25))
+        det.append(box("batt_grille", (0.7, 0.6, 0.02), (xr + 3.6, -0.5, H + 0.305), 0, "trim"))
+        ac(2.6, 2.8, 5, h=0.25, row=True, width=1.9)
+    elif feat == "battery_long":
+        parts.append(box("roof_batt", (2.8, 2.0, 0.32), (xr + 3.8, 0, H + 0.14), 0.06))
+        strips(xr + 4.1, 1.6, H + 0.305, ys=(-0.15, 0.05, 0.25))
+        ac(0.2, 2.0, 4, h=0.3, row=True, width=1.6)
+        parts.append(box("roof_batt", (2.2, 2.0, 0.32), (2.4, 0, H + 0.14), 0.06))
+        strips(2.4, 1.6, H + 0.305, ys=(-0.15, 0.05, 0.25))
+    else:  # LFS, LFX diesel; Suburban gets a taller AC
+        ac(2.4, 4.2, 4, h=0.35 if feat == "suburban_ac" else 0.28)
+    if electric:  # roof charging rails at the front
+        for x in (4.4, 5.0):
+            det.append(box("charge_rail", (0.08, 1.6, 0.06), (x, 0, H + 0.25), 0, "trim"))
+            for y in (-0.7, 0.7):
+                det.append(box("rail_post", (0.06, 0.06, 0.22), (x, y, H + 0.11), 0, "trim"))
     # details: side glazing between doors, windscreen, lamps, bumpers, mirrors (generic shapes only)
     door_gaps = [(xc - w / 2 - 0.15, xc + w / 2 + 0.15) for xc, w in doors]
     gaps += door_gaps
@@ -206,20 +278,22 @@ def build(var):
             side_window(a - L / 2, b - L / 2, sg)
     fx = L / 2 + 0.15  # front face of the windscreen nose
     parts.append(box("glass_front", (0.02, W - 0.7, 0.9), (fx + 0.01, 0, 1.85), 0, "glass"))
-    parts.append(box("glass_rear", (0.02, W - 0.8, 1.0), (-L / 2 - 0.005, 0, 1.55), 0, "glass"))
+    for k in range(6 if tower_h else 3):  # radiator louvres across the top of the solid rear face
+        det.append(box("rear_louvre", (0.03, 1.8, 0.05), (-L / 2 - 0.015, 0, H - 0.6 + k * 0.14), 0, "trim"))
     det.append(box("dest_sign", (0.02, W - 0.9, 0.32), (fx + 0.01, 0, H * 0.75), 0, "trim"))
-    det.append(box("rear_sign", (0.02, W - 1.2, 0.3), (-L / 2 - 0.01, 0, H * 0.75), 0, "trim"))
+    det.append(box("rear_sign", (0.02, 0.75, 0.28), (-L / 2 - 0.01, 0, 1.85), 0, "trim"))
     for sg in (-1, 1):
         det.append(box("headlight", (0.06, 0.5, 0.25), (L / 2 + 0.02, sg * 0.75, 0.85), 0, "lamp"))
         det.append(box("turn_front", (0.05, 0.14, 0.12), (L / 2 + 0.02, sg * 1.1, 1.08), 0, "amber"))
-        det.append(box("taillight", (0.06, 0.3, 0.25), (-L / 2 - 0.02, sg * 1.0, 0.85), 0, "red"))
-        det.append(box("turn_rear", (0.05, 0.3, 0.12), (-L / 2 - 0.02, sg * 1.0, 1.08), 0, "amber"))
+        for z, m in ((1.6, "amber"), (1.35, "red"), (1.1, "red")):  # round rear lamp cluster
+            det.append(disc("rear_lamp", (-L / 2 - 0.02, sg * 1.05, z), 0.1, 0.05, m, axis="x"))
         det.append(box("mirror_arm", (0.06, 0.25, 0.04), (L / 2 - 0.55, sg * (W / 2 + 0.1), 2.69), 0, "trim"))
         det.append(box("mirror", (0.15, 0.14, 0.35), (L / 2 - 0.55, sg * (W / 2 + 0.2), 2.5), 0, "trim"))
         det.append(box("wiper", (0.015, 0.7, 0.03), (fx + 0.025, sg * 0.45, 1.45), 0, "trim"))
         # roof-edge clearance lamps, front and rear corners
         for x in (L / 2 + 0.01, -L / 2 - 0.01):
-            det.append(box("clearance", (0.04, 0.1, 0.06), (x, sg * 1.0, H - 0.2), 0, "amber" if x > 0 else "red"))
+            det.append(box("clearance", (0.04, 0.1, 0.06), (x, sg * 1.0, H - 0.2 + (tower_h if x < 0 else 0)), 0,
+                           "amber" if x > 0 else "red"))
         # side markers, rub rail and black skirt (broken at doors and wheel arches)
         side_gaps = (door_gaps if sg < 0 else []) + [(ax - 0.65, ax + 0.65) for ax in axles] + gaps[:len(gaps) - len(door_gaps)]
         for a, b in bands(-L / 2 + 0.25, L / 2 - 0.25, side_gaps):
@@ -231,9 +305,8 @@ def build(var):
                                 "red" if x < -L / 2 + 4 else "amber"))  # NA: red at the rear, amber elsewhere
     for y in (-0.15, 0, 0.15):  # three-lamp ID bar, front and rear
         det.append(box("id_lamp", (0.04, 0.08, 0.06), (L / 2 + 0.01, y, H - 0.2), 0, "amber"))
-        det.append(box("id_lamp", (0.04, 0.08, 0.06), (-L / 2 - 0.01, y, H - 0.2), 0, "red"))
-    for k in range(5):  # rear engine door louvres
-        det.append(box("louvre", (0.03, 1.2, 0.04), (-L / 2 - 0.015, 0, 0.62 + k * 0.08), 0, "trim"))
+        det.append(box("id_lamp", (0.04, 0.08, 0.06), (-L / 2 - 0.01, y, H - 0.2 + tower_h), 0, "red"))
+    det.append(disc("rear_vent", (-L / 2 - 0.015, 0, 0.95), 0.25, 0.03, "trim", axis="x", verts=16))
     # folded front bike rack: outline frame on two arms off the bumper
     rx = L / 2 + 0.25
     for y in (-0.5, 0.5):
@@ -265,7 +338,7 @@ def build(var):
     hz = H * 0.75
     decal("RouteDisplay_Front", (L / 2 + 0.17, 0, hz), (0, math.pi / 2, 0), (0.35, 0.8))
     decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, hz), (math.pi / 2, 0, math.pi), (2.4, 0.35))
-    decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, hz), (0, -math.pi / 2, 0), (0.35, 0.8))
+    decal("RouteDisplay_Rear", (-L / 2 - 0.025, 0, 1.85), (0, -math.pi / 2, 0), (0.22, 0.65))
 
     for o in [body, bpy.data.objects[f"NA_Nova{var}_LOD1"], bpy.data.objects[f"NA_Nova{var}_LOD2"]]:
         bpy.ops.object.select_all(action='DESELECT')
