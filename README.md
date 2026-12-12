@@ -40,6 +40,6 @@ Proportions and features were taken from these drawings. Only body outlines, doo
   - CTA-Based 2nd Gen NovaBus LFS Diesel by SCPDUnit23.
   - TTC Orion VII and New Flyer D40LF models: original model by b4good, interior model by Daramin 3D Design, conversion and liveries by SCPDUnit23.
   - 2020 Novabus LFS HEV/Diesel/Arctic: model made from scratch by Ay', conversion and liveries by SCPDUnit23.
-- 4th Gen NovaBus LFS promo renders, Christopher D. Production (© 2024): used only to place roof equipment (AC and fans, battery, CNG and hybrid packs, charging rails) and the raised rear engine section with its grille, louvres and stack per variant. No meshes, textures or decals from that mod are used.
-- ruetechnica (Zorin Transit) Nova LFS artic side and rear drawing: artist name not confirmed from the file name; used for articulated module lengths, door and axle positions only.
+- 4th Gen NovaBus LFS promo renders, Christopher D. Production (© 2024): used only to place roof equipment (AC and fans, battery, CNG and hybrid packs, charging rails) the raised rear engine section with its grille, louvres and stack per variant, and the front mirror and headlight layout. No meshes, textures or decals from that mod are used.
+- ruetechnica (Zorin Transit) Nova LFS artic side, front and rear drawing: artist name not confirmed from the file name; used for articulated module lengths, door and axle positions, and front heights (windscreen, sign band, headlights, bumper, mirrors) only.
 Published dimensions are used where available.

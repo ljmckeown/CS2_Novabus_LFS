@@ -116,8 +116,9 @@ def join(parts, name):
     o = bpy.context.active_object; o.name = name
     return o
 
-def cut(obj, size, loc, cyl=False):
-    """Boolean-subtract a box (or a Y-axis cylinder of radius size[0]) from obj; new faces get NA_Trim."""
+def cut(obj, size, loc, cyl=False, round_r=0.0):
+    """Boolean-subtract a box (or a Y-axis cylinder of radius size[0]) from obj; new faces get NA_Trim.
+    round_r rounds the box's four Y-running edges, i.e. the corners of a side-wall opening."""
     if cyl:
         bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=size[0], depth=size[1], location=loc,
                                             rotation=(math.pi / 2, 0, 0))
@@ -126,6 +127,11 @@ def cut(obj, size, loc, cyl=False):
         bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
         c = bpy.context.active_object; c.scale = size
         bpy.ops.object.transform_apply(scale=True)
+        if round_r:
+            bm = bmesh.new(); bm.from_mesh(c.data)
+            ys = [e for e in bm.edges if abs(e.verts[0].co.y - e.verts[1].co.y) > 1e-4]
+            bmesh.ops.bevel(bm, geom=ys, offset=round_r, segments=3, profile=0.5, affect='EDGES')
+            bm.to_mesh(c.data); bm.free()
     c.data.materials.append(MATS["trim"])
     m = obj.modifiers.new("Cut", 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c
     m.solver = 'EXACT'; m.material_mode = 'TRANSFER'  # TRANSFER: no empty slot, cut walls read dark
@@ -153,7 +159,9 @@ def section(tag, x0, length, H, with_cab, doors=()):
     for xc, w in doors:
         if x0 < xc < x0 + length: door_cut(parts[0], xc, w)
     if with_cab:  # raked windscreen block on the front
-        parts.append(box(f"{tag}_nose", (0.5, W - 0.3, 1.4), (x0 + length - 0.1, 0, 2.0), 0.15))
+        parts.append(box(f"{tag}_nose", (0.5, W - 0.1, 1.75), (x0 + length - 0.1, 0, 1.95), 0.06, "trim"))
+        # body-colour lower fascia, flush with the nose face (headlight pods sit on it)
+        parts.append(box(f"{tag}_fascia", (0.15, W - 0.1, 0.4), (x0 + length + 0.075, 0, 0.88), 0.04))
     return parts
 
 def build(var):
@@ -188,9 +196,9 @@ def build(var):
         shells = [(parts[0], -L / 2, L / 2)]
         gaps = []
         axles = [-L / 2 + 9.3, -L / 2 + 3.1]   # rear axle 3.1 m from rear end; front = rear + 6.20 m spec wheelbase (Jelo drawing ~9.3-9.5)
-    def shell_cut(x, size, loc, cyl=False):
+    def shell_cut(x, size, loc, cyl=False, round_r=0.0):
         for sh, a, b in shells:
-            if a - 0.7 < x < b + 0.7: cut(sh, size, loc, cyl)
+            if a - 0.7 < x < b + 0.7: cut(sh, size, loc, cyl, round_r)
     for i, ax in enumerate(axles):
         for s, sg in (("L", -1), ("R", 1)):
             shell_cut(ax, (0.6, 0.7), (ax, sg * W / 2, 0.5), cyl=True)  # wheel arch, 0.35 m deep
@@ -267,32 +275,44 @@ def build(var):
     gaps += door_gaps
     for xc, w in doors:
         det.extend(door_leaves(xc, w))
-    # side windows: 4 cm recess per bay, glass inside it
-    def side_window(a, b, sg):
-        shell_cut((a + b) / 2, (b - a, 0.08, 1.1), ((a + b) / 2, sg * W / 2, 1.75))
-        parts.append(box("glass_side", (b - a, 0.01, 1.1), ((a + b) / 2, sg * (W / 2 - 0.03), 1.75), 0, "glass"))
+    # side windows: 4 cm recess per bay with rounded corners, glass inside it (blueprint: 1.23-2.45 m, r 6 cm)
+    def side_window(a, b, sg, z0=1.23, z1=2.45):
+        xc, zc, h = (a + b) / 2, (z0 + z1) / 2, z1 - z0
+        shell_cut(xc, (b - a, 0.08, h), (xc, sg * W / 2, zc), round_r=0.06 if b - a > 0.3 else 0.04)
+        parts.append(box("glass_side", (b - a, 0.01, h), (xc, sg * (W / 2 - 0.03), zc), 0, "glass"))
+        if b - a > 1.0:  # upper tip-in sash bar
+            det.append(box("transom", (b - a, 0.02, 0.03), (xc, sg * (W / 2 - 0.02), 2.2), 0, "trim"))
     # separate cut-outs per bay, so the body between them forms the pillars
     curb, street = (ART_CURB_WINDOWS, ART_STREET_WINDOWS) if art else (CURB_WINDOWS, STREET_WINDOWS)
     for sg, bays in ((-1, curb), (1, street)):
         for a, b in bays:
-            side_window(a - L / 2, b - L / 2, sg)
+            if b > L - 0.3:  # small front quarter pane (blueprint 1.30-2.40 m)
+                side_window(a - L / 2, b - L / 2, sg, 1.30, 2.40)
+            else:
+                side_window(a - L / 2, b - L / 2, sg)
+        side_window(L / 2 - 0.24, L / 2 - 0.14, sg, 1.12, 2.40)  # windscreen wrap at the front corner
     fx = L / 2 + 0.15  # front face of the windscreen nose
-    parts.append(box("glass_front", (0.02, W - 0.7, 0.9), (fx + 0.01, 0, 1.85), 0, "glass"))
+    parts.append(box("glass_front", (0.02, 2.34, 1.18), (fx + 0.01, 0, 1.79), 0, "glass"))
     for k in range(6 if tower_h else 3):  # radiator louvres across the top of the solid rear face
         det.append(box("rear_louvre", (0.03, 1.8, 0.05), (-L / 2 - 0.015, 0, H - 0.6 + k * 0.14), 0, "trim"))
-    det.append(box("dest_sign", (0.02, W - 0.9, 0.32), (fx + 0.01, 0, 2.475), 0, "trim"))
+    det.append(box("dest_sign", (0.02, 1.97, 0.28), (fx + 0.01, 0, 2.595), 0, "glass"))
     det.append(box("rear_sign", (0.02, 0.75, 0.28), (-L / 2 - 0.01, 0, 1.85), 0, "trim"))
     for sg in (-1, 1):
-        det.append(box("headlight", (0.06, 0.5, 0.25), (L / 2 + 0.02, sg * 0.75, 0.85), 0, "lamp"))
-        det.append(box("turn_front", (0.05, 0.14, 0.12), (L / 2 + 0.02, sg * 1.1, 1.08), 0, "amber"))
+        det.append(disc("headlight_pod", (fx + 0.005, sg * 1.0, 0.9), 0.16, 0.02, "trim", axis="x", verts=16))
+        det.append(disc("headlight", (fx + 0.02, sg * 1.0, 0.9), 0.11, 0.03, "lamp", axis="x", verts=16))
+        det.append(disc("turn_front", (fx + 0.015, sg * 1.12, 1.12), 0.06, 0.03, "amber", axis="x"))
         for z, m in ((1.6, "amber"), (1.35, "red"), (1.1, "red")):  # round rear lamp cluster
             det.append(disc("rear_lamp", (-L / 2 - 0.02, sg * 1.05, z), 0.1, 0.05, m, axis="x"))
-        det.append(box("mirror_arm", (0.06, 0.25, 0.04), (L / 2 - 0.55, sg * (W / 2 + 0.1), 2.69), 0, "trim"))
-        det.append(box("mirror", (0.15, 0.14, 0.35), (L / 2 - 0.55, sg * (W / 2 + 0.2), 2.5), 0, "trim"))
-        det.append(box("wiper", (0.015, 0.7, 0.03), (fx + 0.025, sg * 0.45, 1.45), 0, "trim"))
+        # mirrors ahead of the front corners: curb side hangs high, street side sits low on a stalk
+        mz0, mz1, az = (2.0, 2.5, 2.55) if sg < 0 else (1.44, 1.81, 1.3)
+        det.append(box("mirror_arm", (0.05, 0.22, 0.04), (L / 2 + 0.1, sg * (W / 2 + 0.06), az), 0, "trim"))
+        det.append(box("mirror_stalk", (0.04, 0.04, abs(mz0 - az) if sg > 0 else abs(az - mz1)),
+                       (L / 2 + 0.1, sg * (W / 2 + 0.17), (az + (mz0 if sg > 0 else mz1)) / 2), 0, "trim"))
+        det.append(box("mirror", (0.12, 0.2, mz1 - mz0), (L / 2 + 0.1, sg * (W / 2 + 0.17), (mz0 + mz1) / 2), 0, "trim"))
+        det.append(box("wiper", (0.015, 0.7, 0.03), (fx + 0.025, sg * 0.45, 1.3), 0, "trim"))
         # roof-edge clearance lamps, front and rear corners
         for x in (L / 2 + 0.01, -L / 2 - 0.01):
-            det.append(box("clearance", (0.04, 0.1, 0.06), (x, sg * 1.0, H - 0.2 + (tower_h if x < 0 else 0)), 0,
+            det.append(box("clearance", (0.04, 0.1, 0.06), (x, sg * 1.1, H - 0.12 if x > 0 else H - 0.2 + tower_h), 0,
                            "amber" if x > 0 else "red"))
         # side markers, rub rail and black skirt (broken at doors and wheel arches)
         side_gaps = (door_gaps if sg < 0 else []) + [(ax - 0.65, ax + 0.65) for ax in axles] + gaps[:len(gaps) - len(door_gaps)]
@@ -304,17 +324,17 @@ def build(var):
                 det.append(box("side_marker", (0.1, 0.03, 0.05), (x, sg * (W / 2 + 0.02), 0.75), 0,
                                 "red" if x < -L / 2 + 4 else "amber"))  # NA: red at the rear, amber elsewhere
     for y in (-0.15, 0, 0.15):  # three-lamp ID bar, front and rear
-        det.append(box("id_lamp", (0.04, 0.08, 0.06), (L / 2 + 0.01, y, H - 0.2), 0, "amber"))
+        det.append(box("id_lamp", (0.04, 0.08, 0.06), (L / 2 + 0.01, y, H - 0.12), 0, "amber"))
         det.append(box("id_lamp", (0.04, 0.08, 0.06), (-L / 2 - 0.01, y, H - 0.2 + tower_h), 0, "red"))
     det.append(disc("rear_vent", (-L / 2 - 0.015, 0, 0.95), 0.25, 0.03, "trim", axis="x", verts=16))
     # folded front bike rack: outline frame on two arms off the bumper
-    rx = L / 2 + 0.25
+    rx = L / 2 + 0.32
     for y in (-0.5, 0.5):
         det.append(box("rack_rail", (0.05, 0.05, 0.6), (rx, y, 0.95), 0, "trim"))
         det.append(box("rack_arm", (0.15, 0.05, 0.05), (rx - 0.1, y, 0.68), 0, "trim"))
     for z in (0.68, 0.95, 1.22):
         det.append(box("rack_bar", (0.05, 1.05, 0.05), (rx, 0, z), 0, "trim"))
-    parts.append(box("bumper_front", (0.12, W - 0.3, 0.3), (L / 2 + 0.04, 0, 0.5), 0, "trim"))
+    parts.append(box("bumper_front", (0.3, W + 0.02, 0.32), (L / 2 + 0.1, 0, 0.54), 0.04, "trim"))
     parts.append(box("bumper_rear", (0.12, W - 0.3, 0.3), (-L / 2 - 0.04, 0, 0.5), 0, "trim"))
     body = join(parts, f"NA_Nova{var}")
     body.data.name = body.name
@@ -335,9 +355,9 @@ def build(var):
         bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot)
         d = bpy.context.active_object; d.name = name
         d.scale = (size[0], size[1], 1); bpy.ops.object.transform_apply(scale=True)
-    hz = 2.475  # band between window tops (2.3) and roof
-    decal("RouteDisplay_Front", (L / 2 + 0.17, 0, hz), (0, math.pi / 2, 0), (0.35, 0.8))
-    decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, hz), (math.pi / 2, 0, math.pi), (2.4, 0.35))
+    decal("RouteDisplay_Front", (fx + 0.03, 0, 2.595), (0, math.pi / 2, 0), (0.35, 0.8))  # just ahead of the sign
+    # side display sits above the 2.45 m window tops
+    decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, 2.62), (math.pi / 2, 0, math.pi), (2.4, 0.35))
     decal("RouteDisplay_Rear", (-L / 2 - 0.025, 0, 1.85), (0, -math.pi / 2, 0), (0.22, 0.65))
 
     for o in [body, bpy.data.objects[f"NA_Nova{var}_LOD1"], bpy.data.objects[f"NA_Nova{var}_LOD2"]]:
