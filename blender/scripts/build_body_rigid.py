@@ -60,12 +60,34 @@ decal("RouteDisplay_Front", (L / 2 + 0.01, 0, H * 0.75), (0, 1.5708, 0), (0.8, 0
 decal("RouteDisplay_Side_L", (0, -W / 2 - 0.01, H * 0.75), (1.5708, 0, 3.1416), (2.4, 0.35))
 decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, H * 0.75), (0, -1.5708, 0), (0.8, 0.35))
 
+
+# --- Proportions from the 4th-gen Nova LFS side drawing (credited in README) ---
+# Measured on a ~80 px/m scale: front axle ~3.1 m from front, rear axle ~9.2 m from front
+# (wheelbase ~6.1 m); front door ~4.7 m, rear door ~11.0 m from front; roof level ~3.1 m.
+# Body outline / door and axle positions only; no logos or livery art is used.
+FRONT_AXLE_X = -L / 2 + 3.1
+REAR_AXLE_X = -L / 2 + 9.2
+for name, x in [("Wheel_Front", FRONT_AXLE_X), ("Wheel_Rear", REAR_AXLE_X)]:
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.52, depth=0.3, location=(x, -W / 2, 0.52), rotation=(1.5708, 0, 0))
+    w = bpy.context.active_object; w.name = name + "_L"
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.52, depth=0.3, location=(x, W / 2, 0.52), rotation=(1.5708, 0, 0))
+    w2 = bpy.context.active_object; w2.name = name + "_R"
+
+# Squared 4th-gen rear: lamp clusters on the rear face as thin markers
+for sy in (-1, 1):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(-L / 2 - 0.02, sy * (W / 2 - 0.35), H * 0.45))
+    lamp = bpy.context.active_object; lamp.name = "RearLamp_%s" % ("L" if sy < 0 else "R")
+    lamp.scale = (0.02, 0.18, 0.18)
+
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, "NA_NovaBodyRigid.blend"))
 
 # Export: FBX, metric, 1 unit = 1 m, apply transforms. Blender writes FBX 7.4 (binary).
+main_parts = [o for o in bpy.data.objects if o.type == 'MESH' and (o is body or o.name.startswith(("Wheel_", "RearLamp_")))]
 for obj, fname in [(body, "NA_NovaBodyRigid"), (lod1, "NA_NovaBodyRigid_LOD1"), (lod2, "NA_NovaBodyRigid_LOD2")]:
     bpy.ops.object.select_all(action='DESELECT')
-    obj.select_set(True)
+    parts = main_parts if obj is body else [obj]
+    for o in parts:
+        o.select_set(True)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.export_scene.fbx(
         filepath=os.path.join(EXP, fname + ".fbx"),

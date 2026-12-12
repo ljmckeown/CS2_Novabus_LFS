@@ -24,3 +24,14 @@ Scaffold only. No models yet.
 - `pip install bpy` (tested with bpy 5.3.1), then `python3 blender/scripts/build_body_rigid.py`.
 - Outputs the first placeholder rigid body (12.2 x 2.6 x 3.3 m) with LOD0/1/2 FBX and the route-display decal planes.
 - Note: the body is block-form placeholder geometry for pipeline testing, not final styling.
+
+## Reference credits
+Proportions and features were taken from these drawings. Only body outlines, door and axle positions were used. No logos, route-sign art or livery graphics were used, and the drawings are not shipped in this repo.
+- NovaBus LFS 40102 4G diesel side drawing: Jelo Gutierrez Cantos (2016).
+- STM 2009 NovaBus LFS 40-ft papercraft: Chris Schmidt (2007), 2009 version by Cedric Collins.
+- STM 2009 Nova LFS Articulated #29-837 papercraft: Jan Boic, with parts by Denny Yip, Felix Tse, Ryan Flores and Alexander Ly.
+- VIA Route 14 Nova LFS drawing: Alexander Ly (2016), photo credit Ben Mooney.
+- STM articulated route 172A drawing: artist not identified in the image.
+- LFS generation rear sketch (1st to 4th gen): artist not identified in the image.
+- getoutlines.com NYC MTA 4th-gen blueprint: artist not identified in the image.
+Published dimensions are used where available.
