@@ -75,7 +75,7 @@ def build(var):
     else:
         L = 12.2
         parts += section("B", -L / 2, L, H, True)
-        axles = [L / 2 - 2.5, -L / 2 + 2.6]
+        axles = [-L / 2 + 9.2, -L / 2 + 3.1]   # measured from the rear, same as build_body_rigid.py
     for i, ax in enumerate(axles):
         for s, y in (("L", -W / 2 + 0.05), ("R", W / 2 - 0.05)):
             parts.append(wheel(f"wheel_{i}{s}", ax, y))
@@ -112,9 +112,9 @@ def build(var):
         d = bpy.context.active_object; d.name = name
         d.scale = (size[0], size[1], 1); bpy.ops.object.transform_apply(scale=True)
     hz = H * 0.75
-    decal("RouteDisplay_Front", (L / 2 + 0.01, 0, hz), (0, math.pi / 2, 0), (0.8, 0.35))
+    decal("RouteDisplay_Front", (L / 2 + 0.01, 0, hz), (0, math.pi / 2, 0), (0.35, 0.8))
     decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, hz), (math.pi / 2, 0, math.pi), (2.4, 0.35))
-    decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, hz), (0, -math.pi / 2, 0), (0.8, 0.35))
+    decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, hz), (0, -math.pi / 2, 0), (0.35, 0.8))
 
     out = os.path.join(SRC, f"NA_Nova{var}.blend")
     bpy.ops.wm.save_as_mainfile(filepath=out)
