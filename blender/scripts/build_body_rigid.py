@@ -35,6 +35,19 @@ bpy.ops.object.modifier_add(type='SUBSURF')
 body.modifiers["Subdivision"].levels = 1
 bpy.ops.object.modifier_apply(modifier="Subdivision")
 
+# Door openings on the -Y side (same side as RouteDisplay_Side_L). Positions measured from the rear (-X):
+# rear door ~4.7 m, front door ~11.0 m. Sill 0.35 m (low floor), 2.0 m high; widths ~1.25 m rear, ~1.1 m front.
+def door_cut(obj, xc, w, h=2.0, z0=0.35, depth=0.4):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(xc, -W / 2, z0 + h / 2))
+    c = bpy.context.active_object; c.scale = (w, 2 * depth, h)
+    bpy.ops.object.transform_apply(scale=True)
+    m = obj.modifiers.new("Door", 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.data.objects.remove(c)
+door_cut(body, -L / 2 + 4.7, 1.25)
+door_cut(body, -L / 2 + 11.0, 1.1)
+
 # Derive LOD1 and LOD2 by decimation (copies, so each LOD is its own object)
 def make_lod(src, name, ratio):
     lod = src.copy(); lod.data = src.data.copy()
