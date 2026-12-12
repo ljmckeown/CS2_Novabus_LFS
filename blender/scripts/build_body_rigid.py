@@ -19,7 +19,7 @@ sc.unit_settings.scale_length = 1.0   # 1 Blender unit = 1 m
 L, W, H = 12.2, 2.6, 3.3
 bpy.ops.mesh.primitive_cube_add(size=1)
 body = bpy.context.active_object
-body.name = "NA_NovaBodyRigid_LOD0"
+body.name = "NA_NovaBodyRigid"
 body.scale = (L / 2, W / 2, H / 2)
 body.location = (0, 0, H / 2)
 bpy.ops.object.transform_apply(scale=True)
@@ -63,12 +63,12 @@ decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, H * 0.75), (0, -1.5708, 0), (0.8, 
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, "NA_NovaBodyRigid.blend"))
 
 # Export: FBX, metric, 1 unit = 1 m, apply transforms. Blender writes FBX 7.4 (binary).
-for obj in [body, lod1, lod2]:
+for obj, fname in [(body, "NA_NovaBodyRigid"), (lod1, "NA_NovaBodyRigid_LOD1"), (lod2, "NA_NovaBodyRigid_LOD2")]:
     bpy.ops.object.select_all(action='DESELECT')
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.export_scene.fbx(
-        filepath=os.path.join(EXP, obj.name + ".fbx"),
+        filepath=os.path.join(EXP, fname + ".fbx"),
         use_selection=True, apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE',
         global_scale=1.0, axis_forward='-Z', axis_up='Y', bake_space_transform=False,
         object_types={'MESH'}, add_leaf_bones=False)
