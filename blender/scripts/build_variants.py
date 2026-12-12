@@ -357,7 +357,7 @@ def build(var):
         d.scale = (size[0], size[1], 1); bpy.ops.object.transform_apply(scale=True)
     decal("RouteDisplay_Front", (fx + 0.03, 0, 2.595), (0, math.pi / 2, 0), (0.35, 0.8))  # just ahead of the sign
     # side display sits above the 2.45 m window tops
-    decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, 2.62), (math.pi / 2, 0, math.pi), (2.4, 0.35))
+    decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, 2.62), (math.pi / 2, 0, 0), (2.4, 0.35))  # faces -Y (out), width along +X
     decal("RouteDisplay_Rear", (-L / 2 - 0.025, 0, 1.85), (0, -math.pi / 2, 0), (0.22, 0.65))
 
     for o in [body, bpy.data.objects[f"NA_Nova{var}_LOD1"], bpy.data.objects[f"NA_Nova{var}_LOD2"]]:
