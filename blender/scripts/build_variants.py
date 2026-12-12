@@ -109,24 +109,24 @@ def build(var):
     parts = []
     if art:
         L = 18.9
-        front_len, rear_len, gap = 8.4, 9.4, 1.1       # front + gangway + rear = 18.9
+        # from the ruetechnica artic side drawing (~77 px/m): front module 10.1, gangway 1.8, rear 7.0
+        front_len, rear_len, gap = 10.1, 7.0, 1.8       # front + gangway + rear = 18.9
         xf = L / 2 - front_len                          # front section occupies x in [xf, L/2]
-        doors = [(L / 2 - 1.1, 1.1), (L / 2 - 5.0, 1.25), (-L / 2 + 4.7, 1.25)]
+        doors = [(L / 2 - 1.4, 1.2), (1.95, 1.25), (-L / 2 + 4.7, 1.25)]
         parts += section("F", xf, front_len, H, True, doors[:2])
         parts += section("R", -L / 2, rear_len, H, False, doors[2:])
-        glazed = [(-L / 2 + 0.2, -0.15), (xf + 0.1, L / 2 - 0.6)]
-        gaps = [(-0.05, 1.05)]  # gangway bellows
+        glazed = [(-L / 2 + 0.2, -L / 2 + rear_len - 0.15), (xf + 0.1, L / 2 - 0.6)]
+        gaps = [(-L / 2 + rear_len, -L / 2 + rear_len + gap)]  # gangway bellows
         # gangway bellows between sections
         parts.append(box("gangway", (gap, W - 0.3, H - 0.6), (-L / 2 + rear_len + gap / 2, 0, 0.35 + (H - 0.6) / 2)))
-        axles = [L / 2 - 2.0, L / 2 - 6.4, -L / 2 + 2.0]
-        axles = [L / 2 - 1.8, L / 2 - 6.9, -L / 2 + 2.2]
+        axles = [6.55, 0.25, -6.35]   # front, middle (in front module), rear; drawing overhangs ~2.9 m
     else:
         L = 12.2
         doors = [(-L / 2 + 4.7, 1.25), (-L / 2 + 11.0, 1.1)]
         parts += section("B", -L / 2, L, H, True, doors)
         glazed = [(-L / 2 + 0.2, L / 2 - 0.6)]
         gaps = []
-        axles = [-L / 2 + 9.2, -L / 2 + 3.1]   # measured from the rear, same as build_body_rigid.py
+        axles = [-L / 2 + 9.2, -L / 2 + 3.1]   # measured from the rear, same as build_body_rigid.py (checked vs Jelo drawing, ~0.3 m)
     for i, ax in enumerate(axles):
         for s, y in (("L", -W / 2 + 0.05), ("R", W / 2 - 0.05)):
             parts.append(wheel(f"wheel_{i}{s}", ax, y))
