@@ -1,0 +1,14 @@
+{
+  "phase": 1,
+  "variants": [
+    "LFS", "LFX", "LFXA", "LFSe", "LFSe+", "LFS Suburban", "LFS HEV", "LFSA", "LFS CNG"
+  ],
+  "routeDisplay": {
+    "optional": true,
+    "front": ["routeNumber", "terminus"],
+    "side": ["routeNumber"],
+    "rear": ["routeNumber"]
+  },
+  "units": "meters",
+  "fbxVersion": "2018"
+}
