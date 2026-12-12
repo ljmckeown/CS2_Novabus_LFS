@@ -126,7 +126,7 @@ def build(var):
         parts += section("B", -L / 2, L, H, True, doors)
         glazed = [(-L / 2 + 0.2, L / 2 - 0.6)]
         gaps = []
-        axles = [-L / 2 + 9.2, -L / 2 + 3.1]   # measured from the rear, same as build_body_rigid.py (checked vs Jelo drawing, ~0.3 m)
+        axles = [-L / 2 + 9.3, -L / 2 + 3.1]   # rear axle 3.1 m from rear end; front = rear + 6.20 m spec wheelbase (Jelo drawing ~9.3-9.5)
     for i, ax in enumerate(axles):
         for s, y in (("L", -W / 2 + 0.05), ("R", W / 2 - 0.05)):
             parts.append(wheel(f"wheel_{i}{s}", ax, y))
