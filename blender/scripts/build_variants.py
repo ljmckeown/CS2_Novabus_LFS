@@ -1,13 +1,15 @@
 """Build the nine generic Nova Bus Phase 1 variants (original procedural geometry, 1 unit = 1 m).
-Outputs blender/source/NA_Nova<Variant>.blend, each with <Name>_LOD0/1/2 and RouteDisplay_Front/Side_L/Rear.
-Run: python3 blender/scripts/build_variants.py [Variant ...]   (requires bpy; no renders/exports)
+Outputs blender/source/NA_Nova<Variant>.blend (objects NA_Nova<Variant>, _LOD1, _LOD2, RouteDisplay_*) and
+models/export/NA_Nova<Variant>.fbx, _LOD1.fbx, _LOD2.fbx (main mesh unsuffixed, as the CS2 importer expects).
+Run: python3 blender/scripts/build_variants.py [Variant ...]   (requires bpy)
 Articulated (18.9 m, two sections + gangway): LFXA, LFSA. All others rigid 12.2 m.
 """
 import bpy, os, sys, math
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SRC = os.path.join(ROOT, "blender", "source")
-os.makedirs(SRC, exist_ok=True)
+EXP = os.path.join(ROOT, "models", "export")
+os.makedirs(SRC, exist_ok=True); os.makedirs(EXP, exist_ok=True)
 
 # name: (articulated, height, roof feature)
 VARIANTS = {
@@ -106,7 +108,7 @@ def build(var):
     elif feat == "cng":
         for k in range(3):  # roof-mounted CNG cylinders as capsule-like boxes
             parts.append(box(f"cng_{k}", (2.6, 0.7, 0.55), (-L / 2 + 1.8 + k * 2.9, 0, H + 0.27), 0.2))
-    body = join(parts, f"NA_Nova{var}_LOD0")
+    body = join(parts, f"NA_Nova{var}")
     body.data.name = body.name
 
     def make_lod(name, ratio):
@@ -127,6 +129,15 @@ def build(var):
     decal("RouteDisplay_Front", (L / 2 + 0.01, 0, hz), (0, math.pi / 2, 0), (0.35, 0.8))
     decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, hz), (math.pi / 2, 0, math.pi), (2.4, 0.35))
     decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, hz), (0, -math.pi / 2, 0), (0.35, 0.8))
+
+    for o in [body, bpy.data.objects[f"NA_Nova{var}_LOD1"], bpy.data.objects[f"NA_Nova{var}_LOD2"]]:
+        bpy.ops.object.select_all(action='DESELECT')
+        o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.export_scene.fbx(
+            filepath=os.path.join(EXP, o.name + ".fbx"),
+            use_selection=True, apply_unit_scale=True, apply_scale_options='FBX_SCALE_NONE',
+            global_scale=1.0, axis_forward='-Z', axis_up='Y', bake_space_transform=False,
+            object_types={'MESH'}, add_leaf_bones=False)
 
     out = os.path.join(SRC, f"NA_Nova{var}.blend")
     bpy.ops.wm.save_as_mainfile(filepath=out)
