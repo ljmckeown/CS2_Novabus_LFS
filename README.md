@@ -36,5 +36,9 @@ Proportions and features were taken from these drawings. Only body outlines, doo
 - STM articulated route 172A drawing: artist not identified in the image.
 - LFS generation rear sketch (1st to 4th gen): artist not identified in the image.
 - getoutlines.com NYC MTA 4th-gen blueprint: artist not identified in the image.
+- GTA V mod references (credited; no meshes, textures or game files reused, and no dimensions taken from them):
+  - CTA-Based 2nd Gen NovaBus LFS Diesel by SCPDUnit23.
+  - TTC Orion VII and New Flyer D40LF models: original model by b4good, interior model by Daramin 3D Design, conversion and liveries by SCPDUnit23.
+  - 2020 Novabus LFS HEV/Diesel/Arctic: model made from scratch by Ay', conversion and liveries by SCPDUnit23.
 - ruetechnica (Zorin Transit) Nova LFS artic side and rear drawing: artist name not confirmed from the file name; used for articulated module lengths, door and axle positions only.
 Published dimensions are used where available.
