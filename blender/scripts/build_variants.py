@@ -48,10 +48,22 @@ def join(parts, name):
     o = bpy.context.active_object; o.name = name
     return o
 
-def section(tag, x0, length, H, with_cab):
-    """Body section spanning x0 .. x0+length."""
+def door_cut(obj, xc, w, h=2.0, z0=0.35, depth=0.4):
+    """Door opening on the -Y side (same side as RouteDisplay_Side_L): 0.4 m deep pocket, 0.35 m sill."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(xc, -W / 2, z0 + h / 2))
+    c = bpy.context.active_object; c.scale = (w, 2 * depth, h)
+    bpy.ops.object.transform_apply(scale=True)
+    m = obj.modifiers.new("Door", 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.data.objects.remove(c)
+
+def section(tag, x0, length, H, with_cab, doors=()):
+    """Body section spanning x0 .. x0+length. doors: (x_centre, width) openings."""
     cx = x0 + length / 2
     parts = [box(f"{tag}_shell", (length, W, H - 0.35), (cx, 0, 0.35 + (H - 0.35) / 2), 0.2)]
+    for xc, w in doors:
+        door_cut(parts[0], xc, w)
     if with_cab:  # raked windscreen block on the front
         parts.append(box(f"{tag}_nose", (0.5, W - 0.3, 1.4), (x0 + length - 0.1, 0, 2.0), 0.15))
     return parts
@@ -66,15 +78,15 @@ def build(var):
         L = 18.9
         front_len, rear_len, gap = 8.4, 9.4, 1.1       # front + gangway + rear = 18.9
         xf = L / 2 - front_len                          # front section occupies x in [xf, L/2]
-        parts += section("F", xf, front_len, H, True)
-        parts += section("R", -L / 2, rear_len, H, False)
+        parts += section("F", xf, front_len, H, True, [(L / 2 - 1.1, 1.1), (L / 2 - 5.0, 1.25)])
+        parts += section("R", -L / 2, rear_len, H, False, [(-L / 2 + 4.7, 1.25)])
         # gangway bellows between sections
         parts.append(box("gangway", (gap, W - 0.3, H - 0.6), (-L / 2 + rear_len + gap / 2, 0, 0.35 + (H - 0.6) / 2)))
         axles = [L / 2 - 2.0, L / 2 - 6.4, -L / 2 + 2.0]
         axles = [L / 2 - 1.8, L / 2 - 6.9, -L / 2 + 2.2]
     else:
         L = 12.2
-        parts += section("B", -L / 2, L, H, True)
+        parts += section("B", -L / 2, L, H, True, [(-L / 2 + 4.7, 1.25), (-L / 2 + 11.0, 1.1)])
         axles = [-L / 2 + 9.2, -L / 2 + 3.1]   # measured from the rear, same as build_body_rigid.py
     for i, ax in enumerate(axles):
         for s, y in (("L", -W / 2 + 0.05), ("R", W / 2 - 0.05)):
