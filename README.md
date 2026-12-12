@@ -18,12 +18,14 @@ Cities: Skylines II mod adding generic New Flyer / Nova Bus LFS-family buses (Mo
 Optional per-bus sign: route number and terminus on the front, route number on the side and rear. Built as a separate decal layer so it can be toggled and edited without touching the base model.
 
 ## Status
-Scaffold only. No models yet.
+Phase 1 geometry is procedural placeholder block form for pipeline testing. Nine variants are built and exported (see Build), not final styling.
 
 ## Build (headless)
 - `pip install bpy` (tested with bpy 5.3.1), then `python3 blender/scripts/build_body_rigid.py`.
 - Outputs the first placeholder rigid body (12.2 x 2.6 x 3.3 m) with LOD0/1/2 FBX and the route-display decal planes.
 - Note: the body is block-form placeholder geometry for pipeline testing, not final styling.
+- `python3 blender/scripts/build_variants.py [Variant ...]` builds the nine Phase 1 variants to `blender/source/NA_Nova<Variant>.blend` and exports `models/export/NA_Nova<Variant>.fbx`, `_LOD1.fbx` and `_LOD2.fbx`. The main mesh is unsuffixed, as the CS2 importer expects. 1 unit = 1 m. LFXA and LFSA are 18.9 m articulated; the rest are 12.2 m rigid. Body width is 2.6 m.
+- Approximations: door and axle positions come from the reference drawings and are estimates, not measured plans. Rigid buses have a front door ~1.8 m ahead of the front axle and a rear door ~4.7 m from the rear end. Articulated buses have a front door, a middle door in the front section and a door in the rear section. Door widths are 1.1 to 1.25 m, sill 0.35 m, height 2.0 m.
 
 ## Reference credits
 Proportions and features were taken from these drawings. Only body outlines, door and axle positions were used. No logos, route-sign art or livery graphics were used, and the drawings are not shipped in this repo.
