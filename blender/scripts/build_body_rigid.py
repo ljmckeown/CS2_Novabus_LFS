@@ -20,7 +20,7 @@ L, W, H = 12.2, 2.6, 3.3
 bpy.ops.mesh.primitive_cube_add(size=1)
 body = bpy.context.active_object
 body.name = "NA_NovaBodyRigid"
-body.scale = (L / 2, W / 2, H / 2)
+body.scale = (L, W, H)  # unit cube -> full published size
 body.location = (0, 0, H / 2)
 bpy.ops.object.transform_apply(scale=True)
 
@@ -53,21 +53,21 @@ def decal(name, loc, rot, size):
     bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot)
     d = bpy.context.active_object
     d.name = name
-    d.scale = (size[0] / 2, size[1] / 2, 1)
+    d.scale = (size[0], size[1], 1)
     bpy.ops.object.transform_apply(scale=True)
     return d
-decal("RouteDisplay_Front", (L / 2 + 0.01, 0, H * 0.75), (0, 1.5708, 0), (0.8, 0.35))
+decal("RouteDisplay_Front", (L / 2 + 0.01, 0, H * 0.75), (0, 1.5708, 0), (0.35, 0.8))
 decal("RouteDisplay_Side_L", (0, -W / 2 - 0.01, H * 0.75), (1.5708, 0, 3.1416), (2.4, 0.35))
-decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, H * 0.75), (0, -1.5708, 0), (0.8, 0.35))
+decal("RouteDisplay_Rear", (-L / 2 - 0.01, 0, H * 0.75), (0, -1.5708, 0), (0.35, 0.8))
 
 
 # --- Proportions from the 4th-gen Nova LFS side drawing (credited in README) ---
-# Measured on a ~80 px/m scale: front axle ~3.1 m from front, rear axle ~9.2 m from front
-# (wheelbase ~6.1 m); front door ~4.7 m, rear door ~11.0 m from front; roof level ~3.1 m.
+# Measured on a ~80 px/m scale, all from the rear (-X) end: rear axle ~3.1 m, front axle ~9.2 m
+# (wheelbase ~6.1 m); rear door ~4.7 m, front door ~11.0 m; roof level ~3.1 m.
 # Body outline / door and axle positions only; no logos or livery art is used.
 FRONT_AXLE_X = -L / 2 + 3.1
 REAR_AXLE_X = -L / 2 + 9.2
-for name, x in [("Wheel_Front", FRONT_AXLE_X), ("Wheel_Rear", REAR_AXLE_X)]:
+for name, x in [("Wheel_Rear", FRONT_AXLE_X), ("Wheel_Front", REAR_AXLE_X)]:
     bpy.ops.mesh.primitive_cylinder_add(radius=0.52, depth=0.3, location=(x, -W / 2, 0.52), rotation=(1.5708, 0, 0))
     w = bpy.context.active_object; w.name = name + "_L"
     bpy.ops.mesh.primitive_cylinder_add(radius=0.52, depth=0.3, location=(x, W / 2, 0.52), rotation=(1.5708, 0, 0))
