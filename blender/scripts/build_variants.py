@@ -20,15 +20,15 @@ os.makedirs(SRC, exist_ok=True); os.makedirs(EXP, exist_ok=True)
 
 # name: (articulated, height, roof feature)
 VARIANTS = {
-    "LFS":         (False, 3.30, None),
-    "LFX":         (False, 3.30, "express_pod"),
-    "LFXA":        (True,  3.30, "express_pod"),
-    "LFSe":        (False, 3.30, "battery"),
-    "LFSePlus":    (False, 3.30, "battery_long"),
-    "LFSSuburban": (False, 3.45, "suburban_ac"),
-    "LFSHEV":      (False, 3.30, "hev"),
-    "LFSA":        (True,  3.30, None),
-    "LFSCNG":      (False, 3.30, "cng"),
+    "LFS":         (False, 3.00, None),
+    "LFX":         (False, 3.00, "express_pod"),
+    "LFXA":        (True,  3.00, "express_pod"),
+    "LFSe":        (False, 3.00, "battery"),
+    "LFSePlus":    (False, 3.00, "battery_long"),
+    "LFSSuburban": (False, 3.05, "suburban_ac"),
+    "LFSHEV":      (False, 3.00, "hev"),
+    "LFSA":        (True,  3.00, None),
+    "LFSCNG":      (False, 3.00, "cng"),
 }
 W = 2.6
 # Rigid side window bays, metres from the rear face (docs/blueprint/nova_lfs_40ft_blueprint.svg, from the CTA LFS
@@ -200,7 +200,7 @@ def build(var):
     # (positions only; original shapes). Diesel-type variants get a raised rear engine section with a
     # radiator grille and exhaust stack; battery-electric ones keep a flat rear roof with a grille panel.
     electric = feat in ("battery", "battery_long")
-    tower_h = 0.0 if electric else 0.4
+    tower_h = 0.0 if electric else 0.3
     def fans(xs, ys, z):
         for x in xs:
             for y in ys:
@@ -232,7 +232,7 @@ def build(var):
         for sg in (-1, 1):  # side louvres on the raised section
             for k in range(6):
                 det.append(box("tower_louvre", (0.04, 0.02, 0.18), (xr + 1.55 + k * 0.1, sg * (W / 2 - 0.01), H + 0.2), 0, "trim"))
-        det.append(disc("exhaust", (xr + 0.25, W / 2 - 0.25, H + tower_h + 0.15), 0.06, 0.35, "trim", verts=10))
+        det.append(disc("exhaust", (xr + 0.25, W / 2 - 0.25, H + tower_h + 0.05), 0.06, 0.15, "trim", verts=10))
     if art:  # rear module: plain AC; front module: diesel AC with fans
         ac(xr + 4.6, 3.0, 0, h=0.25, width=1.9)
         ac(4.5, 4.2, 4)
@@ -280,7 +280,7 @@ def build(var):
     parts.append(box("glass_front", (0.02, W - 0.7, 0.9), (fx + 0.01, 0, 1.85), 0, "glass"))
     for k in range(6 if tower_h else 3):  # radiator louvres across the top of the solid rear face
         det.append(box("rear_louvre", (0.03, 1.8, 0.05), (-L / 2 - 0.015, 0, H - 0.6 + k * 0.14), 0, "trim"))
-    det.append(box("dest_sign", (0.02, W - 0.9, 0.32), (fx + 0.01, 0, H * 0.75), 0, "trim"))
+    det.append(box("dest_sign", (0.02, W - 0.9, 0.32), (fx + 0.01, 0, 2.475), 0, "trim"))
     det.append(box("rear_sign", (0.02, 0.75, 0.28), (-L / 2 - 0.01, 0, 1.85), 0, "trim"))
     for sg in (-1, 1):
         det.append(box("headlight", (0.06, 0.5, 0.25), (L / 2 + 0.02, sg * 0.75, 0.85), 0, "lamp"))
@@ -335,7 +335,7 @@ def build(var):
         bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot)
         d = bpy.context.active_object; d.name = name
         d.scale = (size[0], size[1], 1); bpy.ops.object.transform_apply(scale=True)
-    hz = H * 0.75
+    hz = 2.475  # band between window tops (2.3) and roof
     decal("RouteDisplay_Front", (L / 2 + 0.17, 0, hz), (0, math.pi / 2, 0), (0.35, 0.8))
     decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, hz), (math.pi / 2, 0, math.pi), (2.4, 0.35))
     decal("RouteDisplay_Rear", (-L / 2 - 0.025, 0, 1.85), (0, -math.pi / 2, 0), (0.22, 0.65))
