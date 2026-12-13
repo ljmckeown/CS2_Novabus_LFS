@@ -208,7 +208,7 @@ def build(var):
     # (positions only; original shapes). Diesel-type variants get a raised rear engine section with a
     # radiator grille and exhaust stack; battery-electric ones keep a flat rear roof with a grille panel.
     electric = feat in ("battery", "battery_long")
-    tower_h = 0.0 if electric else 0.3
+    tower_h = 0.0 if electric else 0.23  # blueprint rear shroud 3.10 m
     def fans(xs, ys, z):
         for x in xs:
             for y in ys:
@@ -220,7 +220,7 @@ def build(var):
         det.append(box("grille", (size[0], size[1], 0.02), (c, 0, z), 0, "trim"))
         for k in range(ribs):
             det.append(box("grille_rib", (0.04, size[1], 0.02), (c - size[0] / 2 + (k + 0.5) * size[0] / ribs, 0, z + 0.01)))
-    def ac(c, length, n_fans, h=0.28, row=False, width=2.0):
+    def ac(c, length, n_fans, h=0.27, row=False, width=2.0):
         parts.append(box("roof_ac", (length, width, h), (c, 0, H + h / 2 - 0.02), 0.08))
         if not n_fans: return
         if row:  # fans in a line along the bus, grille strip beside them
@@ -239,8 +239,8 @@ def build(var):
         grille(xr + 1.0, (1.5, 1.7), H + tower_h + 0.01)
         for sg in (-1, 1):  # side louvres on the raised section
             for k in range(6):
-                det.append(box("tower_louvre", (0.04, 0.02, 0.18), (xr + 1.55 + k * 0.1, sg * (W / 2 - 0.01), H + 0.2), 0, "trim"))
-        det.append(disc("exhaust", (xr + 0.25, W / 2 - 0.25, H + tower_h + 0.05), 0.06, 0.15, "trim", verts=10))
+                det.append(box("tower_louvre", (0.04, 0.02, 0.14), (xr + 1.55 + k * 0.1, sg * (W / 2 - 0.01), H + tower_h / 2), 0, "trim"))
+        det.append(disc("exhaust", (xr + 0.25, W / 2 - 0.25, H + tower_h), 0.06, 0.1, "trim", verts=10))
     if art:  # rear module: plain AC; front module: diesel AC with fans
         ac(xr + 4.6, 3.0, 0, h=0.25, width=1.9)
         ac(4.5, 4.2, 4)
@@ -264,7 +264,7 @@ def build(var):
         parts.append(box("roof_batt", (2.2, 2.0, 0.32), (2.4, 0, H + 0.14), 0.06))
         strips(2.4, 1.6, H + 0.305, ys=(-0.15, 0.05, 0.25))
     else:  # LFS, LFX diesel; Suburban gets a taller AC
-        ac(2.4, 4.2, 4, h=0.35 if feat == "suburban_ac" else 0.28)
+        ac(2.4, 4.2, 4, h=0.35 if feat == "suburban_ac" else 0.27)
     if electric:  # roof charging rails at the front
         for x in (4.4, 5.0):
             det.append(box("charge_rail", (0.08, 1.6, 0.06), (x, 0, H + 0.25), 0, "trim"))
