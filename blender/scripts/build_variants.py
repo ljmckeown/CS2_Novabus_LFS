@@ -20,15 +20,15 @@ os.makedirs(SRC, exist_ok=True); os.makedirs(EXP, exist_ok=True)
 
 # name: (articulated, height, roof feature)
 VARIANTS = {
-    "LFS":         (False, 3.00, None),
-    "LFX":         (False, 3.00, "express_pod"),
-    "LFXA":        (True,  3.00, "express_pod"),
-    "LFSe":        (False, 3.00, "battery"),
-    "LFSePlus":    (False, 3.00, "battery_long"),
-    "LFSSuburban": (False, 3.05, "suburban_ac"),
-    "LFSHEV":      (False, 3.00, "hev"),
-    "LFSA":        (True,  3.00, None),
-    "LFSCNG":      (False, 3.00, "cng"),
+    "LFS":         (False, 2.87, None),
+    "LFX":         (False, 2.87, "express_pod"),
+    "LFXA":        (True,  2.87, "express_pod"),
+    "LFSe":        (False, 2.87, "battery"),
+    "LFSePlus":    (False, 2.87, "battery_long"),
+    "LFSSuburban": (False, 2.92, "suburban_ac"),
+    "LFSHEV":      (False, 2.87, "hev"),
+    "LFSA":        (True,  2.87, None),
+    "LFSCNG":      (False, 2.87, "cng"),
 }
 W = 2.6
 # Rigid side window bays, metres from the rear face (docs/blueprint/nova_lfs_40ft_blueprint.svg, from the CTA LFS
@@ -312,7 +312,7 @@ def build(var):
         det.append(box("wiper", (0.015, 0.7, 0.03), (fx + 0.025, sg * 0.45, 1.3), 0, "trim"))
         # roof-edge clearance lamps, front and rear corners
         for x in (L / 2 + 0.01, -L / 2 - 0.01):
-            det.append(box("clearance", (0.04, 0.1, 0.06), (x, sg * 1.1, H - 0.12 if x > 0 else H - 0.2 + tower_h), 0,
+            det.append(box("clearance", (0.04, 0.1, 0.06), (fx - 0.03 if x > 0 else x, sg * 1.1, 2.85 if x > 0 else H - 0.2 + tower_h), 0,
                            "amber" if x > 0 else "red"))
         # side markers, rub rail and black skirt (broken at doors and wheel arches)
         side_gaps = (door_gaps if sg < 0 else []) + [(ax - 0.65, ax + 0.65) for ax in axles] + gaps[:len(gaps) - len(door_gaps)]
@@ -324,7 +324,7 @@ def build(var):
                 det.append(box("side_marker", (0.1, 0.03, 0.05), (x, sg * (W / 2 + 0.02), 0.75), 0,
                                 "red" if x < -L / 2 + 4 else "amber"))  # NA: red at the rear, amber elsewhere
     for y in (-0.15, 0, 0.15):  # three-lamp ID bar, front and rear
-        det.append(box("id_lamp", (0.04, 0.08, 0.06), (L / 2 + 0.01, y, H - 0.12), 0, "amber"))
+        det.append(box("id_lamp", (0.04, 0.08, 0.06), (fx - 0.03, y, 2.85), 0, "amber"))
         det.append(box("id_lamp", (0.04, 0.08, 0.06), (-L / 2 - 0.01, y, H - 0.2 + tower_h), 0, "red"))
     det.append(disc("rear_vent", (-L / 2 - 0.015, 0, 0.95), 0.25, 0.03, "trim", axis="x", verts=16))
     # folded front bike rack: outline frame on two arms off the bumper
@@ -357,7 +357,7 @@ def build(var):
         d.scale = (size[0], size[1], 1); bpy.ops.object.transform_apply(scale=True)
     decal("RouteDisplay_Front", (fx + 0.03, 0, 2.595), (0, math.pi / 2, 0), (0.35, 0.8))  # just ahead of the sign
     # side display sits above the 2.45 m window tops
-    decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, 2.62), (math.pi / 2, 0, 0), (2.4, 0.35))  # faces -Y (out), width along +X
+    decal("RouteDisplay_Side_L", (L / 2 - 2.0 if art else 0, -W / 2 - 0.01, 2.61), (math.pi / 2, 0, 0), (2.4, 0.3))  # faces -Y (out), width along +X
     decal("RouteDisplay_Rear", (-L / 2 - 0.025, 0, 1.85), (0, -math.pi / 2, 0), (0.22, 0.65))
 
     for o in [body, bpy.data.objects[f"NA_Nova{var}_LOD1"], bpy.data.objects[f"NA_Nova{var}_LOD2"]]:
